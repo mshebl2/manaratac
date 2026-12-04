@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import type { BootstrapData, Lang, SitePage } from '../types';
+import { FALLBACK_BOOTSTRAP } from '../data/fallbackBootstrap';
 
 interface SiteContextValue {
   data: BootstrapData | null;
@@ -16,7 +17,7 @@ interface SiteContextValue {
 const SiteContext = createContext<SiteContextValue | null>(null);
 
 export function SiteProvider({ children }: { children: React.ReactNode }) {
-  const [data, setData] = useState<BootstrapData | null>(null);
+  const [data, setData] = useState<BootstrapData | null>(FALLBACK_BOOTSTRAP);
   const [loading, setLoading] = useState(true);
   const [lang, setLangState] = useState<Lang>(() => {
     const saved = localStorage.getItem('portal_lang');
@@ -45,7 +46,8 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
   const refresh = useCallback(async () => {
     try {
       const res = await fetch('/api/bootstrap', { credentials: 'include' });
-      if (res.ok) {
+      const contentType = res.headers.get('content-type') || '';
+      if (res.ok && contentType.includes('application/json')) {
         const json = (await res.json()) as BootstrapData;
         setData(json);
       }
@@ -64,8 +66,7 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
     (arText: string, enText?: string): string => {
       const raw = lang === 'en' ? (enText && enText.trim() ? enText : arText) : arText;
       if (!raw) return '';
-      if (!data?.settings) return raw;
-      const s = data.settings;
+      const s = data?.settings || FALLBACK_BOOTSTRAP.settings;
       const arShort = s.site_short_name || 'منارات الديرة';
       const arFull = s.site_full_name || 'منارات الديرة لأعمال التكييف والتهوية';
       const arSlogan = s.slogan || 'راحة تستحقها';
