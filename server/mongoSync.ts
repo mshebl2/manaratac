@@ -48,22 +48,30 @@ async function getMongoDb(): Promise<Db | null> {
   }
 }
 
-export async function pushToMongo(sqlite: DatabaseSync, customUploadsDir: string): Promise<boolean> {
+export async function pushToMongo(
+  sqlite: DatabaseSync,
+  customUploadsDir: string,
+  onlyTables?: readonly string[]
+): Promise<boolean> {
   const mdb = await getMongoDb();
   if (!mdb || syncInFlight) return false;
   syncInFlight = true;
 
-  try {
-    for (const table of SYNC_TABLES) {
-      const rows = sqlite.prepare(`SELECT * FROM ${table}`).all() as Array<Record<string, unknown>>;
-      const col = mdb.collection(table);
-      await col.deleteMany({});
-      if (rows.length > 0) {
-        await col.insertMany(rows.map((r) => ({ ...r })));
-      }
-    }
+  const targetTables = onlyTables && onlyTables.length > 0 ? onlyTables : SYNC_TABLES;
 
-    if (fs.existsSync(customUploadsDir)) {
+  try {
+    await Promise.all(
+      targetTables.map(async (table) => {
+        const rows = sqlite.prepare(`SELECT * FROM ${table}`).all() as Array<Record<string, unknown>>;
+        const col = mdb.collection(table);
+        await col.deleteMany({});
+        if (rows.length > 0) {
+          await col.insertMany(rows.map((r) => ({ ...r })));
+        }
+      })
+    );
+
+    if (!onlyTables && fs.existsSync(customUploadsDir)) {
       const files = fs.readdirSync(customUploadsDir).filter((f) => !f.startsWith('.'));
       const filesCol = mdb.collection('custom_files');
       const existingNames = new Set(

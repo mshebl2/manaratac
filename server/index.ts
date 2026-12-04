@@ -62,13 +62,28 @@ app.get('/uploads/custom/:filename', async (req, res, next) => {
 });
 
 // Automatically mirror database mutations & custom uploads to MongoDB Atlas
+function detectSyncTables(reqPath: string): readonly string[] | undefined {
+  if (reqPath.startsWith('/api/requests') || reqPath.startsWith('/api/admin/requests')) return ['service_requests'];
+  if (reqPath.startsWith('/api/contact') || reqPath.startsWith('/api/admin/messages')) return ['contact_messages'];
+  if (reqPath.startsWith('/api/reviews') || reqPath.startsWith('/api/admin/reviews')) return ['customer_reviews'];
+  if (reqPath.startsWith('/api/admin/pages')) return ['pages'];
+  if (reqPath.startsWith('/api/admin/services')) return ['services'];
+  if (reqPath.startsWith('/api/admin/specs')) return ['technical_specs'];
+  if (reqPath.startsWith('/api/admin/projects')) return ['projects'];
+  if (reqPath.startsWith('/api/admin/why-us')) return ['why_us_items'];
+  if (reqPath.startsWith('/api/admin/faqs')) return ['faqs'];
+  if (reqPath.startsWith('/api/admin/account')) return ['admin_users'];
+  return undefined;
+}
+
 app.use((req, res, next) => {
   if (req.method !== 'GET' && !req.path.startsWith('/api/auth/login') && !req.path.startsWith('/api/auth/logout')) {
+    const onlyTables = detectSyncTables(req.path);
     if (process.env.VERCEL && process.env.MONGODB_URI) {
       const origJson = res.json.bind(res);
       res.json = ((body?: unknown) => {
         if (res.statusCode < 400) {
-          void pushToMongo(db, CUSTOM_UPLOADS_DIR).finally(() => origJson(body));
+          void pushToMongo(db, CUSTOM_UPLOADS_DIR, onlyTables).finally(() => origJson(body));
           return res;
         }
         return origJson(body);
