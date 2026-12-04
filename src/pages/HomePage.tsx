@@ -471,23 +471,24 @@ export function HomePage() {
           <RevealOnScroll>
             <p className="font-title text-title-md text-heading mb-6">{ui.home.trustTitle}</p>
           </RevealOnScroll>
-          <StaggerGrid className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-6 items-center justify-items-center">
+          <StaggerGrid className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4 items-center justify-items-center">
             {[
               { icon: 'verified_user', label: ui.home.trustItems[0] },
               { icon: 'ac_unit', label: ui.home.trustItems[1] },
               { icon: 'kitchen', label: ui.home.trustItems[2] },
               { icon: 'air', label: ui.home.trustItems[3] },
-              { icon: 'engineering', label: ui.home.trustItems[4] },
-            ].map((item, i) => (
-              <StaggerItem key={item.label} className={i === 4 ? 'col-span-2 sm:col-span-1' : ''}>
+              { icon: 'bolt', label: ui.home.trustItems[4] },
+              { icon: 'engineering', label: ui.home.trustItems[5] },
+            ].map((item) => (
+              <StaggerItem key={item.label} className="w-full flex justify-center">
                 <motion.div
                   whileHover={{ scale: 1.05 }}
-                  className="flex items-center gap-2 text-navy/85 px-3 sm:px-4 py-2 rounded-full bg-surface/60 border border-border/60"
+                  className="flex items-center justify-center gap-2 text-navy/85 px-3 sm:px-3.5 py-2 rounded-full bg-surface/60 border border-border/60 w-full sm:w-auto"
                 >
-                  <span className="material-symbols-outlined text-title-lg sm:text-headline-md text-primary">
+                  <span className="material-symbols-outlined text-title-lg text-primary shrink-0">
                     {item.icon}
                   </span>
-                  <span className="font-headline text-label-md sm:text-title-md">{item.label}</span>
+                  <span className="font-headline text-label-md whitespace-nowrap">{item.label}</span>
                 </motion.div>
               </StaggerItem>
             ))}

@@ -16,8 +16,23 @@ interface SiteContextValue {
 
 const SiteContext = createContext<SiteContextValue | null>(null);
 
+const BOOTSTRAP_CACHE_KEY = 'portal_bootstrap_v1';
+
+function readCachedBootstrap(): BootstrapData {
+  try {
+    const raw = localStorage.getItem(BOOTSTRAP_CACHE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as BootstrapData;
+      if (parsed && parsed.settings) return parsed;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return FALLBACK_BOOTSTRAP;
+}
+
 export function SiteProvider({ children }: { children: React.ReactNode }) {
-  const [data, setData] = useState<BootstrapData | null>(FALLBACK_BOOTSTRAP);
+  const [data, setData] = useState<BootstrapData | null>(readCachedBootstrap);
   const [loading, setLoading] = useState(true);
   const [lang, setLangState] = useState<Lang>(() => {
     const saved = localStorage.getItem('portal_lang');
@@ -50,6 +65,11 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
       if (res.ok && contentType.includes('application/json')) {
         const json = (await res.json()) as BootstrapData;
         setData(json);
+        try {
+          localStorage.setItem(BOOTSTRAP_CACHE_KEY, JSON.stringify(json));
+        } catch {
+          // ignore quota errors
+        }
       }
     } catch (e) {
       console.error('Failed to load bootstrap data', e);

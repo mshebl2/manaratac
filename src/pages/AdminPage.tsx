@@ -301,9 +301,8 @@ export function AdminPage() {
 
   // ==================== HANDLERS ====================
   const syncAll = async (message: string) => {
-    await loadOverview();
-    await refreshPublicSite();
     showToast(message);
+    await Promise.all([loadOverview(), refreshPublicSite()]);
   };
 
   const handleSaveSettings = async (e?: React.FormEvent) => {

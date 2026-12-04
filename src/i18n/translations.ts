@@ -45,7 +45,7 @@ export const UI_COPY = {
       quoteSuccess: 'تم استلام طلبك بنجاح. رقم المرجع:',
       sendWhatsappSummary: 'إرسال الملخص عبر واتساب',
       trustTitle: 'معايير هندسية معتمدة في كل مشروع',
-      trustItems: ['جودة التنفيذ', 'حلول التكييف', 'أنظمة التبريد', 'أعمال التهوية', 'ضمان وصيانة'],
+      trustItems: ['جودة التنفيذ', 'حلول التكييف', 'أنظمة التبريد', 'أعمال التهوية', 'أعمال الكهرباء', 'ضمان وصيانة'],
       aboutBadge: 'من نحن',
       aboutHeading: 'شريكك الهندسي الموثوق لأعمال التكييف والتهوية والتبريد',
       aboutP1:
@@ -193,7 +193,7 @@ export const UI_COPY = {
       quoteSuccess: 'Your request was received successfully. Reference No:',
       sendWhatsappSummary: 'Send Summary on WhatsApp',
       trustTitle: 'Certified Engineering Standards in Every Project',
-      trustItems: ['Execution Quality', 'HVAC Systems', 'Cold Storage', 'Ventilation & Ducts', 'Warranty & Care'],
+      trustItems: ['Execution Quality', 'HVAC Systems', 'Cold Storage', 'Ventilation & Ducts', 'Electrical Works', 'Warranty & Care'],
       aboutBadge: 'About Us',
       aboutHeading: 'Your Trusted Engineering Partner for HVAC, Cooling & Electrical',
       aboutP1:

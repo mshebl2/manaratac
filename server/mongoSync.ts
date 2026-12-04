@@ -116,10 +116,19 @@ export async function pullFromMongo(sqlite: DatabaseSync, customUploadsDir: stri
       return await pushToMongo(sqlite, customUploadsDir);
     }
 
+    const [tableDocsList, fileDocs] = await Promise.all([
+      Promise.all(
+        SYNC_TABLES.map(async (table) => ({
+          table,
+          docs: await mdb.collection(table).find({}, { projection: { _id: 0 } }).toArray(),
+        }))
+      ),
+      mdb.collection('custom_files').find({}, { projection: { _id: 0 } }).toArray(),
+    ]);
+
     sqlite.exec('BEGIN');
     try {
-      for (const table of SYNC_TABLES) {
-        const docs = await mdb.collection(table).find({}, { projection: { _id: 0 } }).toArray();
+      for (const { table, docs } of tableDocsList) {
         if (docs.length === 0 && (table === 'admin_users' || table === 'site_settings')) {
           continue;
         }
@@ -144,7 +153,6 @@ export async function pullFromMongo(sqlite: DatabaseSync, customUploadsDir: stri
     if (!fs.existsSync(customUploadsDir)) {
       fs.mkdirSync(customUploadsDir, { recursive: true });
     }
-    const fileDocs = await mdb.collection('custom_files').find({}, { projection: { _id: 0 } }).toArray();
     for (const fdoc of fileDocs) {
       const fname = String(fdoc.filename || '');
       const b64 = String(fdoc.dataBase64 || '');

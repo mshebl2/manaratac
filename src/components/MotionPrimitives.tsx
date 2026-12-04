@@ -194,10 +194,10 @@ export function InteractiveCard({ children, className = '', onMouseMove, ...rest
 export function PageTransitionWrapper({ children }: { children: React.ReactNode }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 14, scale: 0.996 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -8, scale: 0.996 }}
-      transition={{ duration: 0.38, ease: EASE_OUT_EXPO }}
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -4 }}
+      transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
     >
       {children}
     </motion.div>
