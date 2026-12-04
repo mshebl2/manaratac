@@ -162,3 +162,16 @@ export function scheduleMongoSync(sqlite: DatabaseSync, customUploadsDir: string
     void pushToMongo(sqlite, customUploadsDir);
   }, 400);
 }
+
+export async function getCustomFileFromMongo(filename: string): Promise<Buffer | null> {
+  const mdb = await getMongoDb();
+  if (!mdb) return null;
+  try {
+    const safeName = path.basename(filename);
+    const doc = await mdb.collection('custom_files').findOne({ filename: safeName }, { projection: { dataBase64: 1, _id: 0 } });
+    if (!doc || !doc.dataBase64) return null;
+    return Buffer.from(String(doc.dataBase64), 'base64');
+  } catch {
+    return null;
+  }
+}

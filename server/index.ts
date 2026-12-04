@@ -3,11 +3,12 @@ import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import multer from 'multer';
+import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { db } from './db.js';
-import { isMongoConnected, pullFromMongo, scheduleMongoSync } from './mongoSync.js';
+import { getCustomFileFromMongo, isMongoConnected, pullFromMongo, pushToMongo, scheduleMongoSync } from './mongoSync.js';
 import {
   hashPassword,
   verifyPassword,
@@ -20,7 +21,10 @@ import {
 const app = express();
 const PORT = Number(process.env.PORT || 3001);
 
-const UPLOADS_DIR = path.resolve(process.cwd(), 'server', 'uploads');
+const BUNDLED_UPLOADS_DIR = path.resolve(process.cwd(), 'server', 'uploads');
+const UPLOADS_DIR = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'manaratac-uploads')
+  : BUNDLED_UPLOADS_DIR;
 const CUSTOM_UPLOADS_DIR = path.join(UPLOADS_DIR, 'custom');
 const REQUEST_UPLOADS_DIR = path.join(UPLOADS_DIR, 'requests');
 
@@ -28,19 +32,54 @@ for (const dir of [UPLOADS_DIR, CUSTOM_UPLOADS_DIR, REQUEST_UPLOADS_DIR]) {
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 }
 
+app.set('trust proxy', 1);
 app.use(cors({ origin: true, credentials: true }));
 app.use(express.json({ limit: '10mb' }));
 app.use(cookieParser());
 app.use('/uploads', express.static(UPLOADS_DIR));
+if (process.env.VERCEL && fs.existsSync(BUNDLED_UPLOADS_DIR)) {
+  app.use('/uploads', express.static(BUNDLED_UPLOADS_DIR));
+}
+
+// Serve uploaded custom files directly from MongoDB Atlas if missing from local /tmp disk
+app.get('/uploads/custom/:filename', async (req, res, next) => {
+  const safeName = path.basename(req.params.filename || '');
+  if (!safeName) {
+    next();
+    return;
+  }
+  const buf = await getCustomFileFromMongo(safeName);
+  if (!buf) {
+    next();
+    return;
+  }
+  const ext = path.extname(safeName).toLowerCase();
+  const mime =
+    ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : ext === '.svg' ? 'image/svg+xml' : 'image/jpeg';
+  res.setHeader('Content-Type', mime);
+  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  res.send(buf);
+});
 
 // Automatically mirror database mutations & custom uploads to MongoDB Atlas
 app.use((req, res, next) => {
   if (req.method !== 'GET' && !req.path.startsWith('/api/auth/login') && !req.path.startsWith('/api/auth/logout')) {
-    res.on('finish', () => {
-      if (res.statusCode < 400) {
-        scheduleMongoSync(db, CUSTOM_UPLOADS_DIR);
-      }
-    });
+    if (process.env.VERCEL && process.env.MONGODB_URI) {
+      const origJson = res.json.bind(res);
+      res.json = ((body?: unknown) => {
+        if (res.statusCode < 400) {
+          void pushToMongo(db, CUSTOM_UPLOADS_DIR).finally(() => origJson(body));
+          return res;
+        }
+        return origJson(body);
+      }) as typeof res.json;
+    } else {
+      res.on('finish', () => {
+        if (res.statusCode < 400) {
+          scheduleMongoSync(db, CUSTOM_UPLOADS_DIR);
+        }
+      });
+    }
   }
   next();
 });
@@ -330,6 +369,7 @@ app.post('/api/auth/login', (req, res) => {
   res.cookie('admin_token', token, {
     httpOnly: true,
     sameSite: 'lax',
+    secure: req.secure || req.headers['x-forwarded-proto'] === 'https',
     maxAge: 7 * 24 * 60 * 60 * 1000,
     path: '/',
   });
@@ -402,6 +442,7 @@ app.put('/api/admin/account', requireAuth, (req: AuthenticatedRequest, res) => {
     res.cookie('admin_token', token, {
       httpOnly: true,
       sameSite: 'lax',
+      secure: req.secure || req.headers['x-forwarded-proto'] === 'https',
       maxAge: 7 * 24 * 60 * 60 * 1000,
       path: '/',
     });
@@ -1116,11 +1157,23 @@ app.use((err: Error, _req: express.Request, res: express.Response, _next: expres
   res.status(400).json({ error: err.message || 'حدث خطأ غير متوقع' });
 });
 
-async function bootstrapServer() {
-  await pullFromMongo(db, CUSTOM_UPLOADS_DIR);
-  app.listen(PORT, () => {
-    console.log(`Server running on http://localhost:${PORT}`);
+let readyPromise: Promise<void> | null = null;
+
+export async function ensureServerReady(): Promise<void> {
+  if (!readyPromise) {
+    readyPromise = (async () => {
+      await pullFromMongo(db, CUSTOM_UPLOADS_DIR);
+    })();
+  }
+  await readyPromise;
+}
+
+if (!process.env.VERCEL) {
+  void ensureServerReady().then(() => {
+    app.listen(PORT, () => {
+      console.log(`Server running on http://localhost:${PORT}`);
+    });
   });
 }
 
-void bootstrapServer();
+export default app;

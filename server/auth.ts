@@ -8,6 +8,10 @@ const SECRET_FILE = path.join(DATA_DIR, '.jwt_secret');
 
 function getSecret(): string {
   if (process.env.SESSION_SECRET) return process.env.SESSION_SECRET;
+  if (process.env.VERCEL) {
+    const basis = process.env.MONGODB_URI || process.env.VERCEL_PROJECT_ID || 'manarat-al-dira-portal-secret-2026';
+    return crypto.createHash('sha256').update(basis).digest('hex');
+  }
   if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
   if (fs.existsSync(SECRET_FILE)) {
     return fs.readFileSync(SECRET_FILE, 'utf8').trim();
