@@ -966,15 +966,27 @@ app.delete('/api/admin/projects/:id', requireAuth, (req, res) => {
 
 // Why Us items
 app.put('/api/admin/why-us', requireAuth, (req, res) => {
-  const { items } = req.body as { items: Array<{ title: string; description: string }> };
+  const { items } = req.body as {
+    items: Array<{ title: string; description: string; title_en?: string; description_en?: string }>;
+  };
   if (!Array.isArray(items)) {
     res.status(400).json({ error: 'بيانات غير صالحة' });
     return;
   }
   db.prepare('DELETE FROM why_us_items').run();
-  const ins = db.prepare('INSERT INTO why_us_items (title, description, sort_order) VALUES (?, ?, ?)');
+  const ins = db.prepare(
+    'INSERT INTO why_us_items (title, description, title_en, description_en, sort_order) VALUES (?, ?, ?, ?, ?)'
+  );
   items.forEach((it, idx) => {
-    if (it.title?.trim()) ins.run(it.title.trim(), it.description?.trim() || '', idx + 1);
+    if (it.title?.trim()) {
+      ins.run(
+        it.title.trim(),
+        it.description?.trim() || '',
+        (it.title_en ?? it.title).trim(),
+        (it.description_en ?? it.description ?? '').trim(),
+        idx + 1
+      );
+    }
   });
   res.json({ whyUs: db.prepare('SELECT * FROM why_us_items ORDER BY sort_order ASC, id ASC').all() });
 });
