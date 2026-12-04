@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+.env.local
+server/data/*.db*
+server/data/.jwt_secret
+server/uploads/requests/
+stitch_manarat_al_dira_portal.zip
+*.log
+.DS_Store
