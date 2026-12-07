@@ -36,18 +36,22 @@ export function SeoManager() {
         );
 
     const ogImage = currentPage?.image_url || data?.heroBackgrounds?.[0]?.image_url || '/uploads/seed/team_hvac_crew.jpg';
-    const canonicalUrl = `${window.location.origin}${pathname}`;
+    const siteOrigin =
+      window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+        ? window.location.origin
+        : 'https://www.manaratac.com';
+    const canonicalUrl = `${siteOrigin}${pathname}`;
 
     document.title = title;
     upsertMeta('name', 'description', description);
     upsertMeta('property', 'og:title', title);
     upsertMeta('property', 'og:description', description);
     upsertMeta('property', 'og:url', canonicalUrl);
-    upsertMeta('property', 'og:image', `${window.location.origin}${ogImage}`);
+    upsertMeta('property', 'og:image', `${siteOrigin}${ogImage}`);
     upsertMeta('property', 'og:locale', isEn ? 'en_US' : 'ar_SA');
     upsertMeta('name', 'twitter:title', title);
     upsertMeta('name', 'twitter:description', description);
-    upsertMeta('name', 'twitter:image', `${window.location.origin}${ogImage}`);
+    upsertMeta('name', 'twitter:image', `${siteOrigin}${ogImage}`);
 
     let canonical = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
     if (!canonical) {
@@ -69,11 +73,11 @@ export function SeoManager() {
       '@type': 'HVACBusiness',
       name: s ? (isEn ? s.site_full_name_en || s.site_short_name_en : s.site_full_name || s.site_short_name) : 'منارات الديرة',
       description,
-      url: window.location.origin,
+      url: siteOrigin,
       telephone: s?.phone || '+966569960005',
       email: s?.email || 'info@manaratac.com',
-      logo: `${window.location.origin}${s?.logo_url || '/uploads/custom/company-logo.png'}`,
-      image: `${window.location.origin}${ogImage}`,
+      logo: `${siteOrigin}${s?.logo_url || '/uploads/custom/company-logo.png'}`,
+      image: `${siteOrigin}${ogImage}`,
       address: {
         '@type': 'PostalAddress',
         addressLocality: isEn ? 'Riyadh' : 'الرياض',

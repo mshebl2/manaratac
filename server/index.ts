@@ -1104,8 +1104,21 @@ app.get('/api/health', (_req, res) => {
   res.json({ ok: true, mongoConnected: isMongoConnected() });
 });
 
+function resolveCanonicalOrigin(req: express.Request): string {
+  const host = String(req.get('x-forwarded-host') || req.get('host') || '').toLowerCase();
+  if (host.includes('localhost') || host.startsWith('127.0.0.1')) {
+    return `${req.protocol}://${host}`;
+  }
+  const envUrl = (process.env.SITE_URL || '').trim().replace(/\/$/, '');
+  if (envUrl && !envUrl.includes('://manaratac.com')) {
+    return envUrl;
+  }
+  return 'https://www.manaratac.com';
+}
+
 app.get('/robots.txt', (req, res) => {
-  const baseUrl = (process.env.SITE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+  const baseUrl = resolveCanonicalOrigin(req);
+  res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300');
   res.type('text/plain');
   res.send(
     [
@@ -1120,7 +1133,7 @@ app.get('/robots.txt', (req, res) => {
 });
 
 app.get('/sitemap.xml', (req, res) => {
-  const baseUrl = (process.env.SITE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+  const baseUrl = resolveCanonicalOrigin(req);
   const today = new Date().toISOString().slice(0, 10);
   const staticPaths = [
     { path: '/', priority: '1.0', changefreq: 'weekly' },
@@ -1154,6 +1167,7 @@ app.get('/sitemap.xml', (req, res) => {
     ),
   ];
 
+  res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300');
   res.type('application/xml');
   res.send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>`);
 });
